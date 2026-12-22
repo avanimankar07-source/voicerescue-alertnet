@@ -1,0 +1,71 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:voicerescue/services/alertnet_service.dart';
+import 'package:voicerescue/services/haversine.dart';
+import 'package:voicerescue/services/place_matcher.dart';
+
+void main() {
+  test('haversineDistanceKm returns ~0 for same point', () {
+    final km = haversineDistanceKm(
+      lat1: 18.5204,
+      lng1: 73.8567,
+      lat2: 18.5204,
+      lng2: 73.8567,
+    );
+    expect(km, lessThan(0.001));
+  });
+
+  test('haversineDistanceKm approximates Pune-Mumbai distance', () {
+    final km = haversineDistanceKm(
+      lat1: 18.5204,
+      lng1: 73.8567,
+      lat2: 19.0760,
+      lng2: 72.8777,
+    );
+    expect(km, inInclusiveRange(115, 130));
+  });
+
+  test('AlertNet excludes opted-out subscribers even inside 5 km', () {
+    final matches = AlertNetService.findMatches(
+      centerLat: PlaceMatcher.demoCenterLat,
+      centerLng: PlaceMatcher.demoCenterLng,
+    );
+    final optedOut = matches.firstWhere((m) => m.subscriber.id == 'SUB-104');
+    expect(optedOut.withinRadius, isTrue);
+    expect(optedOut.subscriber.optedIn, isFalse);
+    expect(optedOut.eligibleToReceive, isFalse);
+  });
+
+  test('AlertNet excludes subscribers outside 5 km', () {
+    final matches = AlertNetService.findMatches(
+      centerLat: PlaceMatcher.demoCenterLat,
+      centerLng: PlaceMatcher.demoCenterLng,
+    );
+    final far = matches.firstWhere((m) => m.subscriber.id == 'SUB-108');
+    expect(far.distanceKm, greaterThan(5.0));
+    expect(far.eligibleToReceive, isFalse);
+  });
+
+  test('AlertNet privacy guard flags phone numbers and survivor details', () {
+    final warnings = AlertNetService.checkPrivacy(
+      'My grandfather is unconscious, call 9876543210.',
+    );
+    expect(warnings, isNotEmpty);
+    expect(warnings.length, greaterThanOrEqualTo(2));
+
+    final clean = AlertNetService.checkPrivacy(
+      'Flooding reported near Shivajinagar Bridge. Avoid low-lying roads.',
+    );
+    expect(clean, isEmpty);
+  });
+
+  test('PlaceMatcher warns when GPS and named place disagree', () {
+    final res = PlaceMatcher.resolve(
+      gpsLat: 18.5913, // Hinjewadi
+      gpsLng: 73.7389,
+      namedLocationText: 'Pune Railway Station',
+    );
+    expect(res.locationSource, 'gps');
+    expect(res.warning, isNotNull);
+    expect(res.warning!.toLowerCase(), contains('mismatch'));
+  });
+}
