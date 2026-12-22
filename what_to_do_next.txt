@@ -1,0 +1,78 @@
+Here is everything remaining compared against the handoff brief, grouped by
+  what needs your accounts/keys, what's missing in code, and device/demo     
+  checks.
+  ──────
+  1. Needs Your Accounts / Keys (currently using safe local fallbacks)       
+  
+  • Live Gemini AI: Create a Gemini API key, add it to backend/.env (local)  
+  or Vercel Environment Variables (deploy backend/), and pass --dart-        
+  define=API_BASE_URL=... when running the app. Right now extraction uses the
+  labelled keyword fallback (SIMULATED / OFFLINE AI).
+  • Firebase Firestore live sync: Create a Firebase project, enable Cloud    
+  Firestore, run flutterfire configure (generates gitignored
+  lib/firebase_options.dart), import & pass DefaultFirebaseOptions.          
+  currentPlatform in Firebase.initializeApp() inside
+  lib/services/incident_repository.dart, and run with --dart-                
+  define=USE_FIREBASE=true. Right now two screens won't sync across separate 
+  devices/tabs until Firestore is wired.
+  • Firebase Cloud Messaging (FCM): Not yet integrated (even for the         
+  simulated AlertNet flow). Only needed if you want to trigger a real test   
+  push notification on your own demo phones.
+  • Firestore Security Rules: Add rules locking down read/write access once  
+  you create the Firebase project.
+  ──────
+  2. Code Features Still Missing / Partial
+  
+  • Coordinator audio playback: Original voice audio is recorded locally and 
+  its path/duration is shown on the card, but there is no Play button yet (e.
+  g., via audioplayers) and no audio upload/sync for remote coordinators.    
+  • Named-place lookup is a tiny demo list: lib/services/place_matcher.dart  
+  currently recognizes ~10 hardcoded Indian landmarks (mostly Pune +         
+  Mumbai/Delhi/Nagpur). For broader demos, expand it or connect a geocoder   
+  (e.g., Nominatim) when online.
+  • Air-gapped offline Hindi + English STT: Currently uses speech_to_text    
+  (onDevice: true), which works offline only if the phone has the            
+  English/Hindi offline language packs downloaded. If you need guaranteed    
+  offline STT on any phone without downloading OS packs, swap
+  lib/services/speech_service.dart to sherpa_onnx with an INT8 multilingual  
+  model.                                                                     
+  • Per-person editing in "Fix Details": The survivor edit dialog fixes top- 
+  level fields (people count, location, injuries, vulnerable people, hazards),
+  not individual per-person status tags (stable / needs_help / unconscious / 
+  unknown).
+  • Real offline queue test with Firestore: The queue works locally with     
+  shared_preferences, but hasn't been tested end-to-end with real airplane   
+  mode → reconnect → backend → Firestore sync.
+  • OSM tile usage: flutter_map prints a notice that public OpenStreetMap    
+  tiles aren't meant for heavy production traffic (fine for a hackathon demo).
+  ──────
+  3. Build, Device & End-to-End Testing
+  
+  • Android APK build is not yet verified: flutter doctor showed Android     
+  cmdline-tools missing and SDK licenses unaccepted, so an Android build     
+  hasn't been run yet.
+  • iOS build: Requires a Mac with Xcode (untested here).
+  • Real device test (still needed):
+      • Microphone permission + actual English (en-IN) and Hindi (hi-IN)
+      voice recognition in airplane mode.
+      • Spoken read-back (flutter_tts) in both English and Hindi.
+      • Real GPS permission + fix (and testing a GPS-vs-named-place mismatch).
+      • Two-device (or phone + laptop) live sync once Firestore is enabled.
+  • Minor cleanup: flutter build web noted upstream Wasm dry-run warnings in
+  flutter_tts (normal JS web build passed cleanly). 
+  ──────
+  4. Git & Challenge Submission
+  
+  • Push to GitHub: Commit ce60e8e is currently local only (not pushed to
+  origin/main).
+  • Coordinator & Challenge Demo Prep:
+      • Decide whether to keep demo incidents pre-seeded or behind a toggle 
+      once Firestore is live. 
+      • Record a demo video / screenshots showing both the real parts and the
+      clearly labelled simulated parts (AlertNet).
+  
+  
+  If you want to knock out any of the code items next (for example: Play     
+  button for recorded voice, passing DefaultFirebaseOptions cleanly, per-    
+  person edit UI, or pushing to GitHub), tell me which one to start with.    
+
