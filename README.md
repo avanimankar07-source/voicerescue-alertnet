@@ -4,6 +4,10 @@
 
 > **Emergency Notice:** VoiceRescue is a **hackathon prototype**. For real emergencies in India, **call 112**.
 
+- **Live Web App:** https://voicerescue-demo.web.app
+- **Pitch Deck (PDF):** [docs/Mapping_Every_Call_for_Help.pdf](docs/Mapping_Every_Call_for_Help.pdf)
+- **2-Minute Demo Script:** [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)
+
 Survivors tap **SOS**, describe the emergency by **voice or text** (English or Hindi), hear a **read-back confirmation**, and send a structured **rescue card** to coordinators. **Every colour classification is computed by fixed code rules (never AI opinion)**, and every report awaits **human review**.
 
 ---
