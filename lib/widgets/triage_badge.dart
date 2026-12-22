@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/incident.dart';
+import '../theme/command_theme.dart';
 
 class TriageBadge extends StatelessWidget {
   final TriageColor triage;
@@ -13,27 +14,40 @@ class TriageBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final badgeColor = CommandTheme.colorForTriage(triage);
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 8 : 10,
-        vertical: compact ? 3 : 5,
+        vertical: compact ? 3 : 4,
       ),
       decoration: BoxDecoration(
-        color: triage.color,
+        color: compact
+            ? badgeColor.withValues(alpha: 0.22)
+            : badgeColor.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: badgeColor),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.circle, size: 8, color: Colors.white),
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: compact ? badgeColor : Colors.white,
+            ),
+          ),
           const SizedBox(width: 5),
           Text(
-            compact ? triage.label.toUpperCase() : '${triage.label.toUpperCase()} · ${triage.meaning}',
+            compact
+                ? triage.label.toUpperCase()
+                : '${triage.label.toUpperCase()} · ${triage.meaning}',
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.3,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.4,
             ),
           ),
         ],
@@ -50,24 +64,24 @@ class UrgencyPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = score >= 5
-        ? const Color(0xFFC62828)
+        ? CommandTheme.emergencyRed
         : score >= 4
-            ? const Color(0xFFD97706)
+            ? CommandTheme.warningOrange
             : score >= 3
-                ? const Color(0xFF1565C0)
-                : const Color(0xFF1B873F);
+                ? CommandTheme.infoBlue
+                : CommandTheme.successGreen;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: color.withValues(alpha: 0.16),
         border: Border.all(color: color),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         'Urgency $score/5',
-        style: TextStyle(
-          color: color,
-          fontSize: 12,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 11,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -87,26 +101,21 @@ class StatusTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = isSimulated
-        ? const Color(0xFFFFF3E0)
-        : const Color(0xFFE8F5E9);
-    final fg = isSimulated
-        ? const Color(0xFFE65100)
-        : const Color(0xFF2E7D32);
+    final accent = isSimulated ? CommandTheme.warningOrange : CommandTheme.successGreen;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: fg.withValues(alpha: 0.4)),
+        color: accent.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: accent.withValues(alpha: 0.65)),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: fg,
-          fontSize: 10,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.4,
+          color: accent,
+          fontSize: 9.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.5,
         ),
       ),
     );

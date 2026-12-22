@@ -43,4 +43,13 @@ void main() {
     expect(card.injuries, 'unknown');
     expect(card.hazards, 'unknown');
   });
+
+  test('offline fallback recognises Hindi landmark via PlaceMatcher', () {
+    final card = ExtractionService.extractOfflineFallback(
+      'कोथरूड डिपो के पास 2 लोग फंसे हैं। एक महिला घायल है।',
+    );
+    expect(card.locationText, 'Kothrud Depot');
+    expect(card.numberOfPeople, '2');
+    expect(card.overallColor, TriageColor.orange);
+  });
 }

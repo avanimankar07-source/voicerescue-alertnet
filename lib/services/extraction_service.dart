@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/incident.dart';
+import 'place_matcher.dart';
 import 'triage_rules.dart';
 
 /// Calls the VoiceRescue backend proxy (never Gemini directly from the app!).
@@ -222,10 +223,10 @@ class ExtractionService {
     // 1. Number of people (digit or simple word).
     var countText = 'unknown';
     final digitMatch = RegExp(
-      r'\b(\d{1,2})\s*(people|persons|log|लोग|adults|children|kids|of us|men|women|family)\b',
+      r'\b(\d{1,2})\s*(?:people|persons|log|adults|children|kids|of us|men|women|family)\b|\b(\d{1,2})\s*लोग',
     ).firstMatch(lower);
     if (digitMatch != null) {
-      countText = digitMatch.group(1)!;
+      countText = digitMatch.group(1) ?? digitMatch.group(2)!;
     } else {
       const words = {
         'one ': '1',
@@ -251,8 +252,9 @@ class ExtractionService {
       }
     }
 
-    // 2. Named location phrase.
+    // 2. Named location phrase (check offline PlaceMatcher first, then "near/at/..." text).
     var locationText = 'unknown';
+    final matchedPlace = PlaceMatcher.matchPlace(text);
     final locMatch = RegExp(
       r'\b(?:near|at|outside|behind|opposite|by)\s+([a-z0-9\s\-]{3,35})',
       caseSensitive: false,
@@ -263,26 +265,8 @@ class ExtractionService {
           .split(RegExp(r'[,.!;]'))
           .first
           .trim();
-    } else if (lower.contains('bridge') || lower.contains('पुल')) {
-      locationText = 'bridge';
-    } else if (lower.contains('station') || lower.contains('स्टेशन')) {
-      locationText = 'railway station';
-    } else if (lower.contains('shivajinagar')) {
-      locationText = 'Shivajinagar';
-    } else if (lower.contains('kothrud')) {
-      locationText = 'Kothrud';
-    } else if (lower.contains('swargate')) {
-      locationText = 'Swargate';
-    } else if (lower.contains('deccan')) {
-      locationText = 'Deccan Gymkhana';
-    } else if (lower.contains('hinjewadi')) {
-      locationText = 'Hinjewadi';
-    } else if (lower.contains('mumbai')) {
-      locationText = 'Mumbai';
-    } else if (lower.contains('delhi')) {
-      locationText = 'Delhi';
-    } else if (lower.contains('nagpur')) {
-      locationText = 'Nagpur';
+    } else if (matchedPlace != null) {
+      locationText = matchedPlace.name;
     }
 
     // 3. Injuries.

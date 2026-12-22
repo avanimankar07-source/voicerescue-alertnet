@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:voicerescue/services/alertnet_service.dart';
+import 'package:voicerescue/services/geocoder_service.dart';
 import 'package:voicerescue/services/haversine.dart';
 import 'package:voicerescue/services/place_matcher.dart';
 
@@ -67,5 +70,35 @@ void main() {
     expect(res.locationSource, 'gps');
     expect(res.warning, isNotNull);
     expect(res.warning!.toLowerCase(), contains('mismatch'));
+  });
+
+  test('PlaceMatcher prefers specific alias over generic word', () {
+    final match = PlaceMatcher.matchPlace('Near Howrah Bridge');
+    expect(match, isNotNull);
+    expect(match!.name, 'Howrah Bridge, Kolkata');
+  });
+
+  test('PlaceMatcher recognises expanded Indian cities in English and Hindi', () {
+    expect(PlaceMatcher.matchPlace('Kochi')?.name, 'Kochi');
+    expect(PlaceMatcher.matchPlace('चेन्नई')?.name, 'Chennai Central');
+    expect(PlaceMatcher.matchPlace('Hadapsar')?.name, 'Hadapsar');
+  });
+
+  test('GeocoderService parses Nominatim JSON and fails gracefully offline', () async {
+    final okClient = MockClient(
+      (_) async => http.Response(
+        '[{"lat":"18.5362","lon":"73.8940","display_name":"Koregaon Park, Pune, India"}]',
+        200,
+      ),
+    );
+    final okPlace = await GeocoderService(client: okClient).lookupOnline('Koregaon Park');
+    expect(okPlace, isNotNull);
+    expect(okPlace!.name, 'Koregaon Park');
+    expect(okPlace.lat, closeTo(18.5362, 0.0001));
+    expect(okPlace.lng, closeTo(73.8940, 0.0001));
+
+    final failClient = MockClient((_) async => throw Exception('No internet'));
+    final failPlace = await GeocoderService(client: failClient).lookupOnline('Koregaon Park');
+    expect(failPlace, isNull);
   });
 }
